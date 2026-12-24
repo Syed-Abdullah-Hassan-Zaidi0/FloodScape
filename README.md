@@ -88,8 +88,8 @@ All sources are free. No paid service, API key or billing account is needed.
 You need Windows, the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), [SQL Server Express](https://www.microsoft.com/sql-server/sql-server-downloads) and an internet connection.
 
 ```powershell
-git clone https://github.com/Syed-Abdullah-Hassan-Zaidi0/FloodAssessment.git
-cd FloodAssessment/FloodDestruction
+git clone https://github.com/Syed-Abdullah-Hassan-Zaidi0/FloodScape.git
+cd FloodScape/FloodDestruction
 dotnet run --launch-profile http
 ```
 
