@@ -1,97 +1,123 @@
-# Assessment of flood destruction through remote sensing in Larkana, Sukkur and Shikarpur, Pakistan
+# Floodscape
 
-## Overview
+**See where the water went.** Satellite flood monitoring and exposure assessment for Larkana, Sukkur and Shikarpur in Sindh, Pakistan.
 
-This project aims to assess the destruction caused by floods in the regions of Larkana, Sukkur, and Shikarpur, Pakistan, from 2018 to 2022. Utilizing advanced satellite data and robust data processing techniques, the project provides insights into the impact of floods on land cover, population, agriculture, and urban areas. The assessment leverages Landsat 8 and Sentinel-1/2 satellite data, processed through Google Earth Engine (GEE), and stores results in a structured database using SQL. A web application developed using .NET Blazor Server serves as the user interface for accessing and visualizing the analysis results.
+Floodscape compares Sentinel-1 radar images from before and after a flood, maps the newly flooded land, and estimates the people, cropland and built-up land inside it. It is a final year project for BS Information Technology at Air University.
 
-## Table of Contents
-
-- [Project Goals](#project-goals)
-- [Technologies Used](#technologies-used)
-- [Data Sources](#data-sources)
-- [Methodology](#methodology)
-- [Results](#results)
-- [Web Application](#web-application)
-- [Installation](#installation)
-- [Usage](#usage)
-- [Contributors](#contributors)
-
-## Project Goals
-
-The main goals of this project are:
-
-- To assess the extent of flood damage in the target regions over the specified timeframe.
-- To analyze changes in land cover due to flooding events.
-- To evaluate the impact of floods on affected populations, crop land, and urban areas.
-- To provide a user-friendly platform for stakeholders to visualize and interact with the data.
-
-## Technologies Used
-
-- **Satellite Data**: Landsat 8, Sentinel-1/2
-- **Data Processing**: Google Earth Engine (GEE)
-- **Database**: SQL for data storage and retrieval
-- **Web Development**: .NET Blazor Server
-- **Data Visualization**: Custom charts and graphs integrated into the web application
-
-## Data Sources
-
-- **Landsat 8**: Provides high-resolution satellite imagery for land cover analysis.
-- **Sentinel-1/2**: Offers radar and optical data for assessing changes in land surface and vegetation.
-- **Google Earth Engine**: Used for pre-processing and post-processing satellite data to ensure accuracy and consistency.
-
-## Methodology
-
-1. **Data Collection**: 
-   - Gather Landsat 8 and Sentinel-1/2 satellite data covering Larkana, Sukkur, and Shikarpur from 2018 to 2022.
-   
-2. **Pre-processing**: 
-   - Utilize Google Earth Engine for filtering, cloud masking, and normalizing the satellite images to prepare them for analysis.
-   
-3. **Post-processing**: 
-   - Analyze the processed data to identify changes in land cover, population affected, crop land, and urban development.
-   
-4. **Data Storage**: 
-   - Save the analysis results in a SQL database for efficient querying and management of the data.
-
-5. **Visualization**: 
-   - Develop a web application using .NET Blazor Server to present the analysis results interactively, allowing users to explore the impact of floods visually.
+![Floodscape home page](docs/screenshots/home.jpg)
 
 ## Results
 
-The analysis reveals significant changes in land cover and the extent of flood damage over the years. Key findings include:
+Each analysis compares May of the same year with the flood season. Every one covers 100% of the district.
 
-- **Land Cover Change**: Identification of areas most affected by flooding and how land use has evolved post-disaster.
-- **Population Impact**: Estimation of the number of people affected in different areas, with visual representations of affected zones.
-- **Agricultural Damage**: Assessment of crop land loss and its implications for local agriculture.
-- **Urban Impact**: Analysis of urban areas affected by floods and the resultant changes in infrastructure.
+| District | Period | Flooded land | Share of district | People potentially exposed | Cropland potentially exposed |
+|---|---|---:|---:|---:|---:|
+| Larkana | 25 Aug to 12 Sep 2022 | 43,457 ha | 22.8% | 254,000 | 33,948 ha |
+| Sukkur | 25 Aug to 12 Sep 2022 | 49,889 ha | 9.7% | 187,000 | 36,676 ha |
+| Shikarpur | 25 Aug to 12 Sep 2022 | 70,728 ha | 27.1% | 303,000 | 52,458 ha |
+| Larkana | 25 Aug to 20 Sep 2025 | 5,360 ha | 2.8% | 14,000 | 3,356 ha |
+| Sukkur | 25 Aug to 20 Sep 2025 | 17,047 ha | 3.3% | 70,000 | 12,535 ha |
+| Shikarpur | 25 Aug to 20 Sep 2025 | 7,592 ha | 2.9% | 25,000 | 4,581 ha |
 
-## Web Application
+As a dry-season check, Larkana from 29 November to 23 December 2026, compared with the weeks before it, shows only 12 ha.
 
-The web application built using .NET Blazor Server allows users to:
+These are satellite estimates. They have not been checked against ground surveys. See [Limitations](#limitations).
 
-- View detailed maps and graphs illustrating the flood impact over time.
-- Access raw data and insights derived from the analysis.
-- Interact with the data through various filtering options to explore specific regions or timeframes.
+## Screenshots
 
-## Installation
+**Sukkur, 2025 season.** Flood extent, layers and exposure.
 
-To run this project locally, follow these steps:
+![Flood map of Sukkur in 2025](docs/screenshots/sukkur-2025.jpg)
 
-1. Clone this repository:
-   ```bash
-   git clone https://github.com/Syed-Abdullah-Hassan-Zaidi0/FloodAssessment.git
-2. Navigate to the project directory:
-    ```bash
-    cd FloodAssessment
-3. Set up the database:
-   - Create a SQL database and execute the SQL script.
+**Shikarpur, 2022 flood.** Before and after, side by side.
 
-4. Run the web application:
-   - Open the project in Visual Studio and start debugging.
-     
-# Usage
-- Once the application is running, navigate to http://localhost:5000 to access the web interface.
-- Users can explore various sections to view flood impact analysis, land cover changes, and other relevant data.
+![Before and after comparison of Shikarpur in 2022](docs/screenshots/shikarpur-2022-compare.jpg)
 
-# Contributors
- Syed Abdullah Hassan Zaidi
+| Choose a city | 3D flood model (illustration) |
+|---|---|
+| ![City selection](docs/screenshots/choose-city.jpg) | ![3D flood model](docs/screenshots/flood-model-3d.jpg) |
+
+| Flood history of Pakistan | Prepare for floods |
+|---|---|
+| ![Chart of floods since 1950](docs/screenshots/flood-history.jpg) | ![Water depth illustration](docs/screenshots/prepare.jpg) |
+
+![How radar sees water](docs/screenshots/method.jpg)
+
+## Features
+
+- **Flood map** for each city with your own dates, adjustable detection settings, swipe and side-by-side comparison, and layers with opacity.
+- **Exposure estimates** for population, cropland and built-up land.
+- **PDF report** with maps, figures, satellite images used, method and limitations.
+- **History** of saved analyses, separate for each city.
+- **Flood information:** interactive 3D model, floods since 1950, a comparison of 2010 and 2022, and six kinds of flood.
+- **Prepare:** water depth illustration, emergency kit, safe water and health advice, and emergency numbers.
+- **Contact form and admin area** protected by sign-in.
+
+## Method
+
+1. Select Sentinel-1 IW images from the same satellite track for both periods, so the viewing angle is identical.
+2. Use calibrated, terrain-corrected images (gamma nought).
+3. Average the images of each period at 60 m and apply a 3x3 median filter to reduce speckle.
+4. Mark a pixel as flooded when its VV signal fell by at least 3 dB and is now below -14 dB.
+5. Remove permanent water, slopes above 5 degrees, and groups of fewer than 8 connected pixels.
+6. Overlay the flood extent on population, cropland and built-up data.
+
+## Data sources
+
+All sources are free. No paid service, API key or billing account is needed.
+
+| Source | Used for | Licence |
+|---|---|---|
+| Copernicus Sentinel-1 RTC, through Microsoft Planetary Computer | Radar images | CC BY 4.0. Contains modified Copernicus Sentinel data |
+| JRC Global Surface Water | Permanent water | Free with attribution to EC JRC/Google |
+| Copernicus DEM GLO-30 | Elevation and slope | Free. © DLR e.V. and Airbus Defence and Space GmbH, provided under Copernicus by the EU and ESA |
+| ESA WorldCover 2021 | Cropland and built-up land | CC BY 4.0 |
+| WorldPop 2020 | Population, 1 km | CC BY 4.0 |
+| OpenStreetMap | District boundaries and background map | ODbL. © OpenStreetMap contributors |
+
+## Limitations
+
+- Radar often misses water between buildings and under dense crops, so built-up exposure is likely too low.
+- Irrigated or newly transplanted rice fields can look like flood water.
+- Satellites pass every few days, so the highest water level may be missed. This is not real-time monitoring.
+- Water depth, structural damage and financial loss are not measured.
+- Population figures are for 2020 and assume an even spread inside each 1 km cell.
+
+## Run it
+
+You need Windows, the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), [SQL Server Express](https://www.microsoft.com/sql-server/sql-server-downloads) and an internet connection.
+
+```powershell
+git clone https://github.com/Syed-Abdullah-Hassan-Zaidi0/FloodAssessment.git
+cd FloodAssessment/FloodDestruction
+dotnet run --launch-profile http
+```
+
+Open <http://localhost:5128>. The app creates its database on the first start. Then open `/setup` once to create the administrator account.
+
+If your SQL Server instance is not `.\SQLEXPRESS`, change `ConnectionStrings:FloodDatabase` in `FloodDestruction/appsettings.json`. `Start Flood Monitor.cmd` is a shortcut that expects the SDK in `H:\dotnet`.
+
+A new copy starts without saved analyses. Choose a city, then **2022 flood** and **Run analysis**. This usually takes one to two minutes.
+
+### Tests
+
+```powershell
+dotnet test FloodDestruction.Tests
+```
+
+Run this from the repository folder. The database tests need SQL Server Express. The live satellite test only runs when `FLOOD_LIVE_TESTS` is set to `1`, and needs the internet.
+
+## Project structure
+
+| Folder | Content |
+|---|---|
+| `FloodDestruction` | Blazor Server website, flood analysis, satellite data access and PDF reports |
+| `ClassLibraryDAL` | Data access layer for SQL Server |
+| `ClassLibraryModel` | Data models |
+| `FloodDestruction.Tests` | Automated tests |
+
+Built with .NET 10, Blazor Server, SQL Server Express, Leaflet, three.js and PDFsharp-MigraDoc.
+
+## Team
+
+Syed Abdullah Hassan Zaidi, Sabahat Shah and Ahmed Hassan

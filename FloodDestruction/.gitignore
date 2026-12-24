@@ -361,3 +361,9 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Created while the website runs
+App_Data/analyses/
+App_Data/cache/
+App_Data/uploads/
+App_Data/keys/

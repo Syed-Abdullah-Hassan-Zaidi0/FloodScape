@@ -1,0 +1,386 @@
+@page "/larkana"
+@page "/sukkur"
+@page "/shikarpur"
+@page "/analysis/{AnalysisId:guid}"
+@implements IAsyncDisposable
+@inject AnalysisQueue Queue
+@inject AnalysisRepository Repository
+@inject ObservationService Observations
+@inject DistrictCatalog Districts
+@inject ISatelliteImagerySource Source
+@inject NavigationManager Navigation
+@inject IJSRuntime Js
+@inject ILogger<Monitor> Logger
+
+<PageTitle>@District.Name flood map</PageTitle>
+
+<div class="workspace">
+    <section class="panel controls" aria-label="Analysis settings">
+        <div class="place @District.Code">
+            <h1>@District.Name</h1>
+            <span lang="ur" dir="rtl">@LocalNames.Of(District.Code)</span>
+        </div>
+        <a class="change-city" href="/monitor">Choose another city</a>
+        <p class="latest">
+            Latest satellite image:
+            @if (_latest is not null) { <strong>@($"{_latest.Date:d MMMM yyyy}")</strong> }
+            else if (_latestLoading) { <span class="skeleton">loading</span> }
+            else { <span>not available right now</span> }
+        </p>
+
+        <div class="presets">
+            <button type="button" class="link" @onclick="UseFlood2022">2022 flood</button>
+            <button type="button" class="link" @onclick="UseLatest">Latest images</button>
+        </div>
+        <fieldset>
+            <legend>Before the flood</legend>
+            <label>From <input type="date" @bind="_preStart" min="2014-10-10" max="@Today" /></label>
+            <label>To <input type="date" @bind="_preEnd" min="2014-10-10" max="@Today" /></label>
+        </fieldset>
+        <fieldset>
+            <legend>After the flood</legend>
+            <label>From <input type="date" @bind="_postStart" min="2014-10-10" max="@Today" /></label>
+            <label>To <input type="date" @bind="_postEnd" min="2014-10-10" max="@Today" /></label>
+        </fieldset>
+
+        <details>
+            <summary>Detection settings</summary>
+            <label>Radar polarisation
+                <select value="@_polarization" @onchange="ChangePolarization">
+                    <option value="VV">VV (best for open water)</option>
+                    <option value="VH">VH</option>
+                </select>
+            </label>
+            <label>Signal must fall by at least (dB) <input type="number" step="0.5" min="0.5" max="15" @bind="_changeThreshold" /></label>
+            <label>Signal must be below (dB) <input type="number" step="0.5" min="-35" max="-5" @bind="_waterThreshold" /></label>
+            <label>Steepest slope (degrees) <input type="number" step="1" min="1" max="45" @bind="_maxSlope" /></label>
+            <label>Smallest group (pixels) <input type="number" step="1" min="1" max="500" @bind="_minCluster" /></label>
+        </details>
+
+        <div class="actions">
+            <button type="button" class="button primary" disabled="@Busy" @onclick="RunAsync">@(Busy ? "Analysing…" : "Run analysis")</button>
+            <button type="button" class="button" disabled="@_checking" @onclick="CheckImagesAsync">@(_checking ? "Checking…" : "Check images")</button>
+        </div>
+
+        <div aria-live="polite">
+            @if (_problem is not null) { <p class="notice error">@_problem</p> }
+            @if (Busy)
+            {
+                <div class="progress">
+                    <progress max="100" value="@_analysis!.Progress" aria-label="Analysis progress"></progress>
+                    <p>@(_analysis.StageMessage ?? "Starting"). This usually takes about a minute.</p>
+                </div>
+            }
+        </div>
+
+        @if (_available is { } available)
+        {
+            <div class="passes">
+                <h2>Available Sentinel-1 images</h2>
+                @foreach (var (label, passes) in new[] { ("Before", available.Pre), ("After", available.Post) })
+                {
+                    <h3>@label</h3>
+                    @if (passes.Count == 0) { <p>None in this period. Choose other dates.</p> }
+                    else
+                    {
+                        <ul>@foreach (var pass in passes) { <li><span>@($"{pass.Date:d MMM yyyy}")</span><span>track @pass.RelativeOrbit, @pass.OrbitState</span></li> }</ul>
+                    }
+                }
+                <p>Only images from a track that appears in both lists can be compared.</p>
+            </div>
+        }
+    </section>
+
+    <section class="map-area" aria-label="Map">
+        <div class="map-host" @ref="_mapElement"></div>
+        @if (Busy) { <div class="scan" aria-hidden="true"></div> }
+        @if (Shown is null && !Busy)
+        {
+            <p class="map-hint">Choose dates and run an analysis to see satellite images and flood extent here.</p>
+        }
+    </section>
+
+    <section class="panel results" aria-label="Results" @ref="_results">
+        @if (Shown is { Summary: { } summary } result)
+        {
+            var p = result.Parameters;
+            <div class="headline-card" @key="result.Id">
+                <h2>Flooded land</h2>
+                <p class="headline" data-count>@Text.Hectares(summary.FloodAreaHa)</p>
+                <p>@Text.SquareKm(summary.FloodAreaHa), @Text.Percent(summary.FloodAreaHa, summary.DistrictAreaHa) of the district</p>
+            </div>
+            <dl class="facts">
+                <dt>Before</dt><dd>@Text.Period(p.PreStart, p.PreEnd)</dd>
+                <dt>After</dt><dd>@Text.Period(p.PostStart, p.PostEnd)</dd>
+                <dt>Status</dt><dd>Completed @($"{result.CompletedUtc:d MMM yyyy}")</dd>
+                <dt>Coverage</dt><dd>@summary.CoveragePercent.ToString("F0")% of the district</dd>
+                <dt>Permanent water</dt><dd>@Text.Hectares(summary.PermanentWaterHa), not counted</dd>
+            </dl>
+            @if (summary.CoveragePercent < 95)
+            {
+                <p class="notice">Part of the district has no comparable images, so the real flood area may be larger.</p>
+            }
+
+            <h2>Potentially exposed</h2>
+            @foreach (var item in result.Exposure) { <ExposureBar @key="(result.Id, item.Category)" Item="item" /> }
+            <p class="fine">Exposed means inside the detected flood extent. It is an estimate, not verified damage.</p>
+
+            <a class="button primary wide" href="/api/analyses/@result.Id/report.pdf" download>Download PDF report</a>
+
+            <details class="scenes">
+                <summary>Satellite images used (@result.Scenes.Count)</summary>
+                <ul>
+                    @foreach (var scene in result.Scenes)
+                    {
+                        <li>
+                            <strong>@(scene.Period == ScenePeriod.Pre ? "Before" : "After"), @($"{scene.AcquiredUtc:d MMM yyyy HH:mm}") UTC</strong>
+                            <span>@scene.Platform, track @scene.RelativeOrbit @scene.OrbitState, @scene.InstrumentMode mode, @scene.Polarizations</span>
+                            <code>@scene.ItemId</code>
+                        </li>
+                    }
+                </ul>
+                <p>Source: Copernicus Sentinel-1 through @Source.Name. Shown: @p.Polarization polarisation.</p>
+            </details>
+
+            @if (_history.Count > 1)
+            {
+                <h2>Other analyses of @District.Name</h2>
+                <ul class="history">
+                    @foreach (var other in _history.Where(h => h.Id != result.Id).Take(5))
+                    {
+                        <li><a href="/analysis/@other.Id">@Text.Period(other.Parameters.PostStart, other.Parameters.PostEnd)</a><span>@Text.Hectares(other.Summary!.FloodAreaHa)</span></li>
+                    }
+                </ul>
+                <a href="/history/@District.Code">All analyses of @District.Name</a>
+            }
+        }
+        else if (Busy || _loading)
+        {
+            <h2>Flooded land</h2>
+            <div class="skeleton block"></div><div class="skeleton line"></div><div class="skeleton line"></div><div class="skeleton line"></div>
+        }
+        else
+        {
+            <h2>No analysis yet</h2>
+            <p>There is no result for these dates in @District.Name. Run an analysis to calculate the flooded area and the people, cropland and built-up land inside it.</p>
+        }
+    </section>
+</div>
+
+@code {
+    private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(1.5);
+
+    [Parameter] public Guid? AnalysisId { get; set; }
+
+    private readonly CancellationTokenSource _disposed = new();
+    private District? _district;
+    private DateOnly _preStart, _preEnd, _postStart, _postEnd;
+    private string _polarization = "VV";
+    private double _changeThreshold = 3, _waterThreshold = -14, _maxSlope = 5;
+    private int _minCluster = 8;
+
+    private AnalysisRecord? _analysis;
+    private IReadOnlyList<AnalysisRecord> _history = [];
+    private SatellitePass? _latest;
+    private (IReadOnlyList<SatellitePass> Pre, IReadOnlyList<SatellitePass> Post)? _available;
+    private bool _countUp;
+    private bool _loading = true, _latestLoading = true, _checking;
+    private string? _problem;
+
+    private ElementReference _mapElement, _results;
+    private IJSObjectReference? _module, _map, _motion;
+
+    private District District => _district ??= Districts.All[0];
+    private bool Busy => _analysis?.Status is AnalysisStatus.Queued or AnalysisStatus.Running;
+    private AnalysisRecord? Shown => _analysis?.Status == AnalysisStatus.Completed ? _analysis : null;
+    private static string Today => DateTime.UtcNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    protected override void OnInitialized() => UseFlood2022();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (AnalysisId is { } id)
+        {
+            if (_analysis?.Id == id) return;
+            var analysis = await Repository.GetAsync(id);
+            if (analysis is null) _problem = "This analysis no longer exists.";
+            else
+            {
+                _district = Districts.Find(analysis.Parameters.DistrictCode);
+                Fill(analysis.Parameters);
+                await ShowAsync(analysis);
+            }
+        }
+        else
+        {
+            var path = Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0];
+            var district = Districts.Find(path) ?? District;
+            if (_analysis is not null && district == District) { _loading = false; return; }
+            var changed = _district is not null && district != _district;
+            _district = district;
+            (_available, _problem) = (null, null);
+            await LoadNewestAsync();
+            if (changed) { (_latest, _latestLoading) = (null, true); _ = InvokeAsync(LoadLatestAsync); }
+        }
+        _loading = false;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_countUp && _motion is not null)
+        {
+            _countUp = false;
+            try { await _motion.InvokeVoidAsync("countUp", _disposed.Token, _results); }
+            catch (Exception ex) when (ex is JSDisconnectedException or OperationCanceledException) { }
+        }
+        if (!firstRender) return;
+        try
+        {
+            _motion = await Js.InvokeAsync<IJSObjectReference>("import", _disposed.Token, "/js/motion.js");
+            _module = await Js.InvokeAsync<IJSObjectReference>("import", _disposed.Token, "/js/flood-map.js");
+            _map = await _module.InvokeAsync<IJSObjectReference>("createFloodMap", _disposed.Token, _mapElement);
+            await UpdateMapAsync();
+            await LoadLatestAsync();
+            if (Busy) await FollowAsync(_analysis!.Id);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or OperationCanceledException) { }
+    }
+
+    private async Task LoadNewestAsync()
+    {
+        var newest = (await Repository.ListAsync(District.Code, completedOnly: true, take: 1)).FirstOrDefault();
+        if (newest is not null) Fill(newest.Parameters);
+        await ShowAsync(newest is null ? null : await Repository.GetAsync(newest.Id));
+    }
+
+    private async Task ShowAsync(AnalysisRecord? analysis)
+    {
+        _analysis = analysis;
+        _problem = analysis?.Status == AnalysisStatus.Failed ? analysis.ErrorMessage : null;
+        _history = await Repository.ListAsync(District.Code, completedOnly: true, take: 6);
+        await UpdateMapAsync();
+        StateHasChanged();
+        _countUp = Shown is not null;
+    }
+
+    private async Task UpdateMapAsync()
+    {
+        if (_map is null) return;
+        object? layers = null;
+        if (Shown is { Summary: { } s } result)
+        {
+            string[] Tiles(ScenePeriod period)
+            {
+                var latest = result.Scenes.Where(x => x.Period == period).Max(x => DateOnly.FromDateTime(x.AcquiredUtc));
+                return [.. result.Scenes.Where(x => x.Period == period && DateOnly.FromDateTime(x.AcquiredUtc) == latest)
+                    .Select(x => Source.TileUrl(x.ItemId, result.Parameters.Polarization))];
+            }
+            layers = new
+            {
+                id = result.Id, west = s.West, south = s.South, east = s.East, north = s.North,
+                preTiles = Tiles(ScenePeriod.Pre), postTiles = Tiles(ScenePeriod.Post),
+                preLabel = Text.Period(result.Parameters.PreStart, result.Parameters.PreEnd),
+                postLabel = Text.Period(result.Parameters.PostStart, result.Parameters.PostEnd),
+            };
+        }
+        await _map.InvokeVoidAsync("show", _disposed.Token, District.Code, layers);
+    }
+
+    private async Task LoadLatestAsync()
+    {
+        var district = District;
+        SatellitePass? latest = null;
+        try { latest = await Observations.LatestAsync(district, _disposed.Token); }
+        catch (ImageryException ex) { Logger.LogWarning("The latest image date is not available: {Message}", ex.Message); }
+        catch (OperationCanceledException) { return; }
+        if (district != District) return;
+        (_latest, _latestLoading) = (latest, false);
+        StateHasChanged();
+    }
+
+    private AnalysisParameters Parameters => new()
+    {
+        DistrictCode = District.Code, PreStart = _preStart, PreEnd = _preEnd, PostStart = _postStart, PostEnd = _postEnd,
+        Polarization = _polarization, ChangeThresholdDb = _changeThreshold, WaterThresholdDb = _waterThreshold,
+        MaxSlopeDegrees = _maxSlope, MinClusterPixels = _minCluster,
+    };
+
+    private async Task RunAsync()
+    {
+        (_problem, _available) = (null, null);
+        var (id, error) = await Queue.SubmitAsync(Parameters);
+        if (id is null) { _problem = error; return; }
+        try { await FollowAsync(id.Value); }
+        catch (Exception ex) when (ex is JSDisconnectedException or OperationCanceledException) { }
+    }
+
+    /// <summary>Updates the page until the analysis ends or the user looks at something else.</summary>
+    private async Task FollowAsync(Guid id)
+    {
+        var analysis = await Repository.GetAsync(id);
+        _analysis = analysis;
+        await UpdateMapAsync();
+        using var timer = new PeriodicTimer(PollInterval);
+        while (Busy)
+        {
+            StateHasChanged();
+            await timer.WaitForNextTickAsync(_disposed.Token);
+            if (_analysis?.Id != id) return;
+            analysis = await Repository.GetAsync(id);
+            if (_analysis?.Id != id) return;
+            _analysis = analysis;
+        }
+        await ShowAsync(analysis);
+        StateHasChanged();
+    }
+
+    private async Task CheckImagesAsync()
+    {
+        (_problem, _checking) = (Queue.Validate(Parameters), true);
+        try
+        {
+            if (_problem is not null) return;
+            var pre = Observations.ListAsync(District, _preStart, _preEnd, _disposed.Token);
+            var post = Observations.ListAsync(District, _postStart, _postEnd, _disposed.Token);
+            await Task.WhenAll(pre, post);
+            _available = (await pre, await post);
+        }
+        catch (ImageryException ex) { _problem = ex.Message; }
+        finally { _checking = false; }
+    }
+
+    private void ChangePolarization(ChangeEventArgs e)
+    {
+        _polarization = (string)e.Value!;
+        _waterThreshold = _polarization == "VV" ? -14 : -21;
+    }
+
+    private void Fill(AnalysisParameters p)
+    {
+        (_preStart, _preEnd, _postStart, _postEnd) = (p.PreStart, p.PreEnd, p.PostStart, p.PostEnd);
+        (_polarization, _changeThreshold, _waterThreshold) = (p.Polarization, p.ChangeThresholdDb, p.WaterThresholdDb);
+        (_maxSlope, _minCluster) = (p.MaxSlopeDegrees, p.MinClusterPixels);
+    }
+
+    private void UseFlood2022() =>
+        (_preStart, _preEnd, _postStart, _postEnd) = (new(2022, 5, 1), new(2022, 5, 31), new(2022, 8, 25), new(2022, 9, 12));
+
+    private void UseLatest()
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        (_preStart, _preEnd, _postStart, _postEnd) = (today.AddDays(-60), today.AddDays(-31), today.AddDays(-24), today);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed.Cancel();
+        try
+        {
+            if (_map is not null) { await _map.InvokeVoidAsync("dispose"); await _map.DisposeAsync(); }
+            if (_module is not null) await _module.DisposeAsync();
+            if (_motion is not null) await _motion.DisposeAsync();
+        }
+        catch (JSDisconnectedException) { }
+        _disposed.Dispose();
+    }
+}

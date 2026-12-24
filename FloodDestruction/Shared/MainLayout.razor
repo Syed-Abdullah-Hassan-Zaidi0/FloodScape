@@ -1,18 +1,50 @@
-﻿@inherits LayoutComponentBase
+@inherits LayoutComponentBase
 
-<PageTitle>FloodDestruction</PageTitle>
+<a class="skip" href="@(Navigation.Uri.Split('#')[0])#content">Skip to content</a>
+<header class="top">
+    <a class="brand" href="/">
+        <img src="/img/kashi.svg" alt="" width="30" height="30" />
+        Floodscape
+    </a>
+    <nav aria-label="Main">
+        <NavLink href="/" Match="NavLinkMatch.All">Home</NavLink>
+        <a href="/monitor" class="@(OnMap ? "active" : "")">Flood map</a>
+        <NavLink href="/history">History</NavLink>
+        <NavLink href="/finfo">Flood information</NavLink>
+        <NavLink href="/prepare">Prepare</NavLink>
+        <NavLink href="/method">Method and data</NavLink>
+        <NavLink href="/about-us">Contact</NavLink>
+        <AuthorizeView Roles="Administrator">
+            <NavLink href="/admin">Admin</NavLink>
+            <form method="post" action="/logout"><button class="link">Sign out</button></form>
+        </AuthorizeView>
+    </nav>
+</header>
+<main id="content" tabindex="-1">
+    <ErrorBoundary @ref="_boundary">
+        <ChildContent>@Body</ChildContent>
+        <ErrorContent>
+            <div class="page">
+                <h1>This page could not be loaded</h1>
+                <p>The database or another part of the system did not respond. Please try again.</p>
+            </div>
+        </ErrorContent>
+    </ErrorBoundary>
+</main>
 
-<CascadingAuthenticationState>
-    <AuthorizeView Roles="Administrator">
-        <Authorized>
-            <NavMenu />
-            @Body
-            <Footer />
-        </Authorized>
-        <NotAuthorized>
-            <NavMenu />
-            @Body
-            <Footer />
-        </NotAuthorized>
-    </AuthorizeView>
-</CascadingAuthenticationState>
+@code {
+    [Inject] private NavigationManager Navigation { get; set; } = null!;
+    [Inject] private DistrictCatalog Districts { get; set; } = null!;
+    private ErrorBoundary? _boundary;
+
+    private bool OnMap
+    {
+        get
+        {
+            var first = Navigation.ToBaseRelativePath(Navigation.Uri).Split('/', '?', '#')[0];
+            return first is "monitor" or "cities" or "analysis" || Districts.Find(first) is not null;
+        }
+    }
+
+    protected override void OnParametersSet() => _boundary?.Recover();
+}

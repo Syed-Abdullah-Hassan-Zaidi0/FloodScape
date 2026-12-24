@@ -1,0 +1,64 @@
+@page "/method"
+@inject ISatelliteImagerySource Source
+@inject Microsoft.Extensions.Options.IOptions<AnalysisOptions> Options
+
+<PageTitle>Method and data</PageTitle>
+<Reveal Class="info">
+<section class="info-hero method-hero">
+    <div class="info-title">
+        <h1>Water looks black to radar</h1>
+        <p>The satellite sends its own signal, so clouds and darkness do not matter. Rough land sends part of the signal back. Smooth water reflects it away.</p>
+    </div>
+    <svg class="radar-art" viewBox="0 0 900 400" role="img" aria-label="A satellite sends radar signals to the ground. Fields scatter some of the signal back and look bright. Water reflects the signal away and looks dark.">
+        <g fill="#fff">@for (var i = 0; i < 24; i++) { <circle cx="@(17 + i * 197 % 880)" cy="@(12 + i * 61 % 130)" r="@(1 + i % 3 * .6)" opacity=".5" /> }</g>
+        <path d="M0 300H450V400H0Z" fill="#a97b4f" /><path d="M450 300H900V400H450Z" fill="#2a78d6" />
+        <g fill="#6fae4b">@for (var i = 0; i < 16; i++) { <path d="M@(16 + i * 28) 302q-9-28-12-36q14 10 12 36q0-30 12-40q2 20-12 40" /> }</g>
+        <g class="ripples" stroke="#9fd0ff" stroke-width="3" stroke-linecap="round"><path d="M490 326h60M600 342h80M740 322h70M530 392h70M720 390h90" /></g>
+        <g class="cloud"><path d="M150 190a34 34 0 0 1 66-14 40 40 0 0 1 74 10 28 28 0 0 1 2 54H156a26 26 0 0 1-6-50zM560 180a34 34 0 0 1 66-14 40 40 0 0 1 74 10 28 28 0 0 1 2 54H566a26 26 0 0 1-6-50z" fill="#dfe8f6" opacity=".5" /></g>
+        <g fill="none" stroke-width="5" stroke-linecap="round">
+            <path class="ray" d="M440 76L238 264" stroke="#f2a71b" /><path class="ray" d="M460 76L640 300" stroke="#f2a71b" />
+            <path class="ray back" d="M238 262L424 88" stroke="#5fd6cd" /><path class="ray back" d="M232 258L120 150M236 256L236 130M244 262L380 210" stroke="#5fd6cd" opacity=".55" />
+            <path class="ray back" d="M640 300L828 66" stroke="#5fd6cd" />
+        </g>
+        <g class="satellite"><path d="M428 36h44v40h-44z" fill="#f2a71b" /><path d="M350 44h70v24h-70zM480 44h70v24h-70z" fill="#3d63e0" stroke="#fff" stroke-width="2" /><path d="M373 44v24M397 44v24M503 44v24M527 44v24" stroke="#fff" stroke-width="2" /><path d="M436 76h28l8 10h-44z" fill="#fff" /></g>
+        <g font-family="Bricolage Grotesque, sans-serif" font-weight="700" font-size="22" fill="#fff"><text x="26" y="376">Field: signal returns, looks bright</text><text x="872" y="376" text-anchor="end">Water: signal leaves, looks dark</text></g>
+    </svg>
+</section>
+
+<section class="info-band" aria-labelledby="use">
+    <h2 id="use">How to use the flood map</h2>
+    <ol class="how">
+        <li data-reveal><div class="how-art"><span class="chip on">Larkana</span><span class="chip">Sukkur</span><span class="chip">Shikarpur</span></div><h3>Choose a city</h3><p>Open the <a href="/monitor">flood map</a> and choose one of the three cities. You then see only its results.</p></li>
+        <li data-reveal><div class="how-art dates"><span>Before</span><i></i><span>After</span></div><h3>Set two periods</h3><p>Pick dates before and after the flood. “2022 flood” fills them in for you.</p></li>
+        <li data-reveal><div class="how-art run"><span class="button primary">Run analysis</span><i></i></div><h3>Run the analysis</h3><p>It usually takes one to two minutes and needs the internet.</p></li>
+        <li data-reveal><div class="how-art swipe"><i></i></div><h3>Compare the images</h3><p>Swipe between before and after, or show them side by side. Switch layers on and off.</p></li>
+        <li data-reveal><div class="how-art sheet"><span>PDF</span></div><h3>Save the report</h3><p>“Download PDF report” gives maps, figures, sources and limitations.</p></li>
+    </ol>
+</section>
+
+<section class="info-band pipeline" aria-labelledby="pipeline">
+    <h2 id="pipeline">What the computer does</h2>
+    <p>These are the standard settings. You can change them under “Detection settings” on the map page.</p>
+    <ol>@foreach (var step in Text.Method(Standard, Options.Value.PixelSizeMetres)) { <li data-reveal>@step</li> }</ol>
+</section>
+
+<section class="info-band limits" aria-labelledby="limits">
+    <h2 id="limits">What the results cannot tell you</h2>
+    <ul>@foreach (var item in Text.Limitations) { <li>@item</li> }</ul>
+</section>
+
+<section class="info-band" aria-labelledby="sources">
+    <h2 id="sources">Data sources</h2>
+    <p>All sources are free. No paid service or billing account is used.</p>
+    <div class="table-scroll">
+        <table>
+            <thead><tr><th>Source</th><th>Used for</th><th>Licence</th></tr></thead>
+            <tbody>@foreach (var item in Text.Sources(Source.Name)) { <tr><td><a href="@item.Url">@item.Name</a></td><td>@item.Use</td><td>@item.Licence</td></tr> }</tbody>
+        </table>
+    </div>
+</section>
+</Reveal>
+
+@code {
+    private static readonly AnalysisParameters Standard = new() { DistrictCode = "", PreStart = default, PreEnd = default, PostStart = default, PostEnd = default };
+}

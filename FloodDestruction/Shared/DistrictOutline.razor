@@ -1,0 +1,17 @@
+@* The shape of a district, drawn from its boundary. *@
+<svg viewBox="@_box" aria-hidden="true"><path d="@_path" pathLength="1" /></svg>
+
+@code {
+    [Parameter, EditorRequired] public District District { get; set; } = null!;
+    private string _box = "", _path = "";
+
+    protected override void OnParametersSet()
+    {
+        var bounds = District.Boundary.Bounds;
+        var narrow = Math.Cos((bounds.North + bounds.South) / 2 * Math.PI / 180);
+        var scale = 100 / Math.Max((bounds.East - bounds.West) * narrow, bounds.North - bounds.South);
+        string Point((double X, double Y) p) => FormattableString.Invariant($"{(p.X - bounds.West) * narrow * scale:F1} {(bounds.North - p.Y) * scale:F1}");
+        _path = string.Concat(District.Boundary.Rings.Select(ring => "M" + string.Join("L", ring.Select(Point)) + "Z"));
+        _box = FormattableString.Invariant($"-1 -1 {(bounds.East - bounds.West) * narrow * scale + 2:F1} {(bounds.North - bounds.South) * scale + 2:F1}");
+    }
+}

@@ -1,0 +1,50 @@
+@* A small looping scene for each kind of flood. *@
+<svg class="kind-art" viewBox="0 0 320 180" aria-hidden="true">
+    @switch (Kind)
+    {
+        case "river":
+            <path d="M0 180V96H86L112 150H208L234 96H320V180Z" fill="#a97b4f" />
+            <path class="k-rise" d="M0 86H320V150H0Z" fill="#2a78d6" style="--from:52px" />
+            <path d="M0 180V96H86L112 150H208L234 96H320V180Z" fill="#a97b4f" />
+            <path class="k-spread" d="M0 84H88V98H0ZM232 84H320V98H232Z" fill="#2a78d6" />
+            <path d="M262 92V66l18-14 18 14v26zM22 92V70h34v22z" fill="#fff" /><path d="M257 68l23-19 23 19zM18 70h42v-6H18z" fill="#b5273f" />
+            break;
+        case "flash":
+            <path d="M0 180L70 30L118 96L168 10L320 180Z" fill="#8d7158" /><path d="M168 10l-22 40 18-8 14 10 12-15zM70 30L54 65l14-6 14 6 6-10z" fill="#fff" />
+            <path class="k-rush" d="M160 52C150 90 196 100 184 130S226 158 320 168" fill="none" stroke="#2a78d6" stroke-width="16" />
+            <path class="k-rush light" d="M160 52C150 90 196 100 184 130S226 158 320 168" fill="none" stroke="#9fd0ff" stroke-width="9" stroke-opacity=".5" stroke-dasharray="7 12" />
+            @for (var i = 0; i < 9; i++) { <path class="k-drop" d="M@(104 + i * 15) @(8 + i * 19 % 30)l-5 16" style="animation-delay:-@(i * 13 % 10 / 10.0)s" /> }
+            break;
+        case "city":
+            <path d="M18 150V44h52v106zM84 150V74h44v76zM142 150V26h50v124zM206 150V64h40v86zM258 150V92h46v58z" fill="#33498f" />
+            <path d="M28 56h10v10H28zM48 56h10v10H48zM28 78h10v10H28zM94 88h9v9h-9zM110 88h9v9h-9zM152 40h10v10h-10zM172 40h10v10h-10zM152 62h10v10h-10zM172 84h10v10h-10zM216 78h9v9h-9zM230 78h9v9h-9zM270 104h9v9h-9z" fill="#f2a71b" />
+            <path d="M0 150H320V180H0Z" fill="#53607d" />
+            <g class="k-bob"><path d="M118 144l8-16h30l12 16h10v12h-66v-12z" fill="#b5273f" /><circle cx="130" cy="156" r="6" fill="#101b3b" /><circle cx="162" cy="156" r="6" fill="#101b3b" /></g>
+            <path class="k-rise" d="M0 136q20-7 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0V180H0Z" fill="#2a78d6" opacity=".82" style="--from:26px" />
+            @for (var i = 0; i < 16; i++) { <path class="k-drop" d="M@(12 + i * 20) @(4 + i * 23 % 70)l-5 16" style="animation-delay:-@(i * 13 % 10 / 10.0)s" /> }
+            break;
+        case "coast":
+            <g class="k-spin"><path d="M160 58c0-14 22-18 32-4s0 40-26 44-54-14-52-44 32-50 64-46" fill="none" stroke="#8fa5cc" stroke-width="13" stroke-linecap="round" /><path d="M160 58c0 14-22 18-32 4" fill="none" stroke="#8fa5cc" stroke-width="13" stroke-linecap="round" /></g>
+            <path d="M210 180V136C240 128 280 124 320 122V180Z" fill="#d9b64c" /><path d="M278 124v-30h28v28z" fill="#fff" /><path d="M273 96h38l-19-17z" fill="#0b7f83" />
+            <path class="k-wave" d="M-80 140q20-20 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0V190H-80Z" fill="#2a78d6" />
+            <path class="k-wave late" d="M-80 156q20-18 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0V190H-80Z" fill="#1c5fb0" />
+            break;
+        case "glacier":
+            <path d="M0 180V70L52 18L108 78L150 100V180Z" fill="#8d7158" /><path d="M0 70L52 18L108 78L78 92L40 84L0 104Z" fill="#fff" /><path d="M0 104L40 84L78 92L92 112L0 128Z" fill="#a9d4ff" />
+            <path class="k-drain" d="M84 104H172V134H84Z" fill="#2a78d6" /><path d="M0 180V128L92 112L112 134H166L176 134L200 180Z" fill="#8d7158" />
+            <path class="k-dam" d="M158 136L170 98H182L200 146Z" fill="#6d4c2f" />
+            <path class="k-rush" d="M172 126C196 132 196 158 226 162S290 168 320 170" fill="none" stroke="#2a78d6" stroke-width="15" />
+            <path class="k-rush light" d="M172 126C196 132 196 158 226 162S290 168 320 170" fill="none" stroke="#9fd0ff" stroke-width="9" stroke-opacity=".5" stroke-dasharray="7 12" />
+            <circle cx="268" cy="40" r="19" fill="#f2a71b" />
+            break;
+        default:
+            <path d="M34 40a22 22 0 0 1 42-10 26 26 0 0 1 48 6 18 18 0 0 1 2 36H36a17 17 0 0 1-2-32zM186 34a20 20 0 0 1 38-10 24 24 0 0 1 44 6 17 17 0 0 1 2 34h-82a16 16 0 0 1-2-30z" fill="#dfe8f6" />
+            <path d="M0 146H320V180H0Z" fill="#a97b4f" />
+            <g fill="#6fae4b">@for (var i = 0; i < 12; i++) { <path d="M@(18 + i * 26) 147q-9-24-11-30q12 8 11 30q0-26 11-34q2 16-11 34" /> }</g>
+            <path class="k-rise" d="M0 124q20-5 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0V146H0Z" fill="#2a78d6" opacity=".85" style="--from:26px" />
+            @for (var i = 0; i < 18; i++) { <path class="k-drop" d="M@(26 + i * 15) @(70 + i * 17 % 30)l-5 16" style="animation-delay:-@(i * 13 % 10 / 10.0)s" /> }
+            break;
+    }
+</svg>
+
+@code { [Parameter, EditorRequired] public string Kind { get; set; } = ""; }

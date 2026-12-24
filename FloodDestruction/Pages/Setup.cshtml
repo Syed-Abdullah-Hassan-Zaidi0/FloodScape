@@ -1,0 +1,13 @@
+@page "/setup"
+@model FloodDestruction.Pages.SetupModel
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{ Layout = "_AuthLayout"; ViewData["Title"] = "Create administrator"; }
+<h1>Create the administrator</h1>
+<p>This page works once, on the computer that runs the website.</p>
+<form method="post">
+    <label>User name <input asp-for="UserName" autocomplete="username" required maxlength="60" /></label>
+    <label>Password, at least 10 characters <input asp-for="Password" type="password" autocomplete="new-password" required minlength="10" maxlength="200" /></label>
+    <label>Repeat password <input asp-for="Repeat" type="password" autocomplete="new-password" required maxlength="200" /></label>
+    <div asp-validation-summary="All" class="notice error"></div>
+    <button class="button primary">Create administrator</button>
+</form>

@@ -1,0 +1,63 @@
+@page "/history"
+@page "/history/{City}"
+@inject AnalysisRepository Repository
+@inject DistrictCatalog Districts
+
+<PageTitle>Analysis history</PageTitle>
+<div class="page wide">
+    <h1>@(_district is null ? "Analysis history" : $"Analyses of {_district.Name}")</h1>
+    <p>@(_district is null ? "Choose a city to see its earlier analyses." : "Results of earlier analyses.") Compare only rows with similar periods, because the season affects the flooded area.</p>
+    <nav class="segments fit" aria-label="City">
+        @foreach (var district in Districts.All)
+        {
+            <a href="/history/@district.Code" aria-current="@(_district == district ? "page" : null)">@district.Name</a>
+        }
+    </nav>
+    @if (_district is null) { }
+    else if (_rows is null) { <div class="skeleton block"></div> }
+    else if (_rows.Count == 0) { <p class="notice">No analysis of @_district.Name has finished yet. <a href="/@_district.Code">Open the map</a> to run one.</p> }
+    else
+    {
+        <div class="table-scroll">
+            <table>
+                <thead><tr><th>After the flood</th><th>Compared with</th><th>Flooded land</th><th class="num">People</th><th class="num">Cropland</th><th class="num">Built-up</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var row in _rows)
+                    {
+                        <tr>
+                            <td>@Text.Period(row.Parameters.PostStart, row.Parameters.PostEnd)</td>
+                            <td>@Text.Period(row.Parameters.PreStart, row.Parameters.PreEnd)</td>
+                            <td>
+                                <div class="bar-cell" title="@Text.Percent(row.Summary!.FloodAreaHa, row.Summary.DistrictAreaHa) of the district">
+                                    <span class="bar" style="width:@((100 * row.Summary.FloodAreaHa / _largest).ToString("F1", CultureInfo.InvariantCulture))px"></span>@Text.Hectares(row.Summary.FloodAreaHa)
+                                </div>
+                            </td>
+                            @foreach (var category in new[] { ExposureCategory.Population, ExposureCategory.Cropland, ExposureCategory.BuiltUp })
+                            {
+                                <td class="num">@(row.Exposure.FirstOrDefault(e => e.Category == category) is { } item ? Text.Value(item) : "")</td>
+                            }
+                            <td><a href="/analysis/@row.Id">Open map</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public string? City { get; set; }
+
+    private District? _district;
+    private IReadOnlyList<AnalysisRecord>? _rows;
+    private double _largest = 1;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _district = City is null ? null : Districts.Find(City);
+        _rows = null;
+        if (_district is null) return;
+        _rows = await Repository.ListAsync(_district.Code, completedOnly: true);
+        _largest = Math.Max(1, _rows.Select(r => r.Summary!.FloodAreaHa).DefaultIfEmpty(1).Max());
+    }
+}

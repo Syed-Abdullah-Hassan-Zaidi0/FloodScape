@@ -1,0 +1,31 @@
+@* Cross-section of the lower Indus: the river runs on a ridge above the fields, so escaped water cannot return. *@
+<svg class="river-section" @key="_run" viewBox="0 0 900 360" role="img" aria-label="Cross-section of the Indus in Sindh. The river bed is higher than the fields on both sides. When the river rises and an embankment breaks, water fills the low land and cannot flow back.">
+    <g class="rs-rain" stroke="#5fd6cd" stroke-width="3" stroke-linecap="round">
+        @for (var i = 0; i < 26; i++) { <path d="M@(40 + i * 33) @(20 + i * 37 % 60)l-7 24" style="animation-delay:@((i * 0.17 % 1).ToString("F2", CultureInfo.InvariantCulture))s" /> }
+    </g>
+    <rect class="rs-river" x="342" y="168" width="216" height="70" fill="#2a78d6" />
+    <rect class="rs-flood" x="604" y="222" width="296" height="70" fill="#2a78d6" />
+    <path class="rs-spill" d="M552 172C590 172 612 205 622 288" fill="none" stroke="#2a78d6" stroke-width="20" pathLength="1" />
+    <path d="M0 360V290H296C318 290 336 236 352 236H548C564 236 582 290 604 290H900V360Z" fill="#a97b4f" />
+    <path d="M0 290H296C318 290 336 236 352 236" fill="none" stroke="#7d5634" stroke-width="4" />
+    <path d="M286 292L322 160H336L354 238Z" fill="#7d5634" />
+    <path class="rs-bund" d="M614 292L578 160H564L546 238Z" fill="#7d5634" />
+    <g fill="#6fae4b">@for (var i = 0; i < 9; i++) { <path d="M@(24 + i * 27) 290q-8-22-10-26q12 8 10 26q0-22 10-28q2 14-10 28" /> }</g>
+    <g class="rs-village">
+        <path d="M690 290v-42l28-20 28 20v42zM764 290v-34h44v34z" fill="#fff" /><path d="M684 250l34-26 34 26z" fill="#b5273f" /><path d="M758 256h56v-8h-56z" fill="#f2a71b" />
+        <path d="M712 290v-20h12v20zM782 290v-18h10v18z" fill="#12245e" />
+        <path d="M848 290v-40" stroke="#7d5634" stroke-width="7" /><circle cx="848" cy="238" r="24" fill="#6fae4b" />
+    </g>
+    <rect class="rs-flood front" x="604" y="222" width="296" height="70" fill="#2a78d6" />
+    <g font-family="Bricolage Grotesque, sans-serif" font-weight="800" font-size="26" text-anchor="middle" fill="#101b3b">
+        <circle cx="450" cy="268" r="20" fill="#f2a71b" /><text x="450" y="277">1</text>
+        <circle cx="579" cy="128" r="20" fill="#f2a71b" /><text x="579" y="137">2</text>
+        <circle cx="646" cy="326" r="20" fill="#f2a71b" /><text x="646" y="335">3</text>
+    </g>
+</svg>
+<button type="button" class="button ghost" @onclick="Replay">Play again</button>
+
+@code {
+    private int _run;
+    private void Replay() => _run++;
+}

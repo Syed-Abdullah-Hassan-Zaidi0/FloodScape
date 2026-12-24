@@ -1,92 +1,175 @@
-﻿@page "/"
-@using ClassLibraryDAL
-@using ClassLibraryModel
+@page "/"
+@implements IAsyncDisposable
+@inject AnalysisRepository Repository
+@inject DistrictCatalog Districts
+@inject IJSRuntime Js
 
-
-<PageTitle>Home</PageTitle>
-
-<div class="max-w-full mx-auto p-4">
-
-    <header class="mb-6">
-        <h1 class="text-3xl font-bold">Assessment of Flood Destruction in Pakistan</h1>
-    </header>
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <div class="rounded-lg shadow-md p-1 flex flex-col items-center relative">
-            <img src="Pictures/original_4.jpg"
-                 alt="Flood"
-                 class="rounded-lg slideshow-img"
-                 width="800"
-                 height="800"
-                 style="object-fit: cover;" />
-            <img src="Pictures/original_2.jpg"
-                 alt="Second Image"
-                 class="rounded-lg slideshow-img hidden"
-                 width="800"
-                 height="800"
-                 style="object-fit: cover;" />
-            <img src="Pictures/original.jpg"
-                 alt="Second Image"
-                 class="rounded-lg slideshow-img hidden"
-                 width="800"
-                 height="800"
-                 style="object-fit: cover;" />
-    
-            <button onclick="prevSlide()" class="prev absolute top-1/2 left-0 transform -translate-y-1/2 rounded-full bg-gray-300 p-2 font-bold">&#10094;</button>
-            <button onclick="nextSlide()" class="next absolute top-1/2 right-0 transform -translate-y-1/2 rounded-full bg-gray-300 p-2 font-bold">&#10095;</button>
+<PageTitle>Floodscape</PageTitle>
+<div @ref="_root"><Reveal Class="home">
+    <section class="hero">
+        <div class="hero-text">
+            <h1><span>See where</span> <span>the water went</span></h1>
+            <p>Satellite radar maps of flooding in Larkana, Sukkur and Shikarpur, with the people and cropland inside it.</p>
+            <div class="hero-actions">
+                <a class="button sun" href="/monitor">Open the flood map</a>
+                <a class="button ghost" href="/method">How it works</a>
+            </div>
         </div>
-        <div class="rounded-lg shadow-md p-4">
-            <h2 class="text-xl font-semibold mb-4"> Flood Information</h2>
-            <p>
-                Floods in Pakistan are a recurring natural disaster, primarily caused by monsoon rains, glacier melts, and inadequate infrastructure for water management. The country's geographical features, including its vast river systems like the Indus, exacerbate the severity of flooding. The affected cities often include major cities from Sindh like Karachi, Larkana, Sukkar, Shikarpur and many others, where dense populations and insufficient drainage systems lead to widespread devastation. These floods result in loss of life, displacement of communities, destruction of crops, and infrastructure damage, posing significant challenges to Pakistan's economy and development efforts. Efforts to mitigate the impact of floods include improved early warning systems, infrastructure development, and community preparedness measures.
-            </p>
-           
-        </div>
-        @foreach(var item in info_model)
+        @if (_stories.Count > 0)
         {
-            <div class="rounded-lg shadow-md p-4">
-                <h2 class="text-xl font-semibold mb-4">@item.heading</h2>
-                <p>
-                    @item.info
-                </p>
+            <div class="film" data-film>
+                <div class="film-stage">
+                    @foreach (var story in _stories)
+                    {
+                        <figure data-scene="@story.District.Code" data-before="@story.Before" data-after="@story.After">
+                            <img class="pre" src="@story.Layer(MapLayer.Pre)" alt="Radar image of @story.District.Name before the flood" />
+                            <img class="post" src="@story.Layer(MapLayer.Post)" alt="Radar image of @story.District.Name after the flood" />
+                            <img class="flood" src="@story.Layer(MapLayer.Flood)" alt="Detected flood extent in @story.District.Name" />
+                            <figcaption><strong data-count>@Text.Hectares(story.FloodHa)</strong> flooded in @story.District.Name</figcaption>
+                        </figure>
+                    }
+                    <i class="beam" aria-hidden="true"></i>
+                </div>
+                <div class="film-bar">
+                    <span class="film-date" data-date></span>
+                    <div role="group" aria-label="District">
+                        @foreach (var story in _stories) { <button type="button" data-play="@story.District.Code">@story.District.Name</button> }
+                    </div>
+                </div>
             </div>
         }
+        else
+        {
+            <div class="film outlines" aria-hidden="true">
+                @foreach (var district in Districts.All) { <DistrictOutline District="district" /> }
+            </div>
+        }
+    </section>
+    <div class="tiles" aria-hidden="true"></div>
 
-    </div>
-</div>
+    <section class="emergency" aria-labelledby="emergency">
+        <a class="call-main" href="tel:1122">
+            <span id="emergency">In danger now? Call Rescue 1122</span>
+            <strong>1122</strong>
+            <span>Rescue from water, ambulance and fire. Works in every division of Sindh.</span>
+        </a>
+        <ul>
+            @foreach (var line in FloodFacts.Helplines)
+            {
+                <li><a href="tel:@line.Dial"><strong>@line.Number</strong><span><b>@line.Name</b> @line.Use</span></a></li>
+            }
+        </ul>
+    </section>
 
-<script>
-    let currentSlide = 0;
-    const slides = document.querySelectorAll('.slideshow-img');
+    <section class="cards" aria-label="Districts">
+        @foreach (var district in Districts.All)
+        {
+            var story = _stories.FirstOrDefault(s => s.District == district);
+            <a class="district-card @district.Code" href="/@district.Code">
+                <DistrictOutline District="district" />
+                <span class="nastaliq" lang="ur" dir="rtl">@LocalNames.Of(district.Code)</span>
+                <h2>@district.Name</h2>
+                @if (story is null) { <p>No analysis yet. Open the map to run one.</p> }
+                else
+                {
+                    <p class="big">@Text.Percent(story.FloodHa, story.DistrictHa)</p>
+                    <p>of the district flooded, @story.Period</p>
+                }
+            </a>
+        }
+    </section>
 
-    function showSlide(n) {
-        slides[currentSlide].classList.add('hidden');
-        currentSlide = (n + slides.length) % slides.length;
-        slides[currentSlide].classList.remove('hidden');
-    }
+    <section class="causes" aria-labelledby="why">
+        <div class="causes-lead" data-reveal>
+            <h2 id="why">Why Pakistan floods so badly</h2>
+            <p>In Sindh the Indus runs along a ridge, higher than the land beside it. Embankments called bunds hold it in place.</p>
+        </div>
+        <div class="causes-art" data-reveal>
+            <RiverSection />
+            <ol class="causes-steps">
+                <li>Monsoon rain and mountain water fill the river.</li>
+                <li>The water rises above the bund or breaks it.</li>
+                <li>It spreads over lower land and cannot flow back, so it stands for weeks.</li>
+            </ol>
+        </div>
+        <dl class="reasons">
+            @foreach (var (name, text) in Reasons) { <div data-reveal><dt>@name</dt><dd>@text</dd></div> }
+        </dl>
+        <p class="sources-line">Sources: <a href="@FloodFacts.HistorySources[0].Url">NDMA flood report</a>, <a href="@FloodFacts.HistorySources[1].Url">Federal Flood Commission</a>, <a href="@FloodFacts.HistorySources[4].Url">World Weather Attribution</a>. <a href="/finfo">See every major flood since 1950</a></p>
+    </section>
 
-    function nextSlide() {
-        showSlide(currentSlide + 1);
-    }
+    <section class="prevention" aria-labelledby="prevent">
+        <h2 id="prevent">How to prevent the damage</h2>
+        <p>Floods cannot be stopped completely. Much of the damage can.</p>
+        <div class="who-does">
+            @foreach (var (who, items) in Prevention)
+            {
+                <div data-reveal><h3>@who</h3><ul>@foreach (var item in items) { <li>@item</li> }</ul></div>
+            }
+        </div>
+        <a class="button primary" href="/prepare">Prepare your family</a>
+    </section>
+</Reveal></div>
 
-    function prevSlide() {
-        showSlide(currentSlide - 1);
-    }
-</script>
+@code {
+    private static readonly (string Name, string Text)[] Reasons =
+    [
+        ("Four months bring the danger", "River floods come almost only between mid-June and mid-October, when the monsoon meets rivers already swollen by melting snow."),
+        ("Mountains drain into one river", "Water from the Himalayan foothills, Punjab's rivers and the Kabul all join the Indus before it enters Sindh."),
+        ("Homes stand in the river's path", "Building on flood plains and in drainage channels leaves water no room and puts families in its way."),
+        ("Cities cannot drain", "Storm drains are too small or blocked, so heavy rain turns streets into canals."),
+        ("The rain is getting heavier", "The heaviest five-day rain in Sindh and Balochistan is now about 75% more intense than before the climate warmed by 1.2 °C. The scientists note a wide margin of uncertainty."),
+    ];
 
-@code{
-    private HomeFloodInfoModel infoModel { get; set; } = new HomeFloodInfoModel();
-    private string? msg { get; set; }
+    private static readonly (string Who, string[] Items)[] Prevention =
+    [
+        ("Your family", ["Learn two safe routes to higher ground", "Pack an emergency bag before June", "Raise grain, wiring and papers above flood level", "Leave when the warning comes, not when the water does"]),
+        ("Your community", ["Clear drains and channels before the monsoon", "Keep houses out of the river bed and the katcha area", "Watch the nearest bund and report cracks or leaks", "Plant and protect trees along slopes and canals"]),
+        ("The authorities", ["Repair and strengthen bunds every year", "Remove building from flood plains and waterways", "Build flood shelters in low-lying districts of Sindh", "Improve forecasts, including for rain floods"]),
+    ];
 
-    private List<HomeFloodInfoModel> info_model = new List<HomeFloodInfoModel>();
-
-
-    protected override void OnInitialized()
+    private sealed record Story(District District, Guid Id, double FloodHa, double DistrictHa, string Before, string After, string Period)
     {
-        GetCities();
-    }
-    private void GetCities()
-    {
-        info_model = HomeFloodInfoDAL.GetInfo();
+        public string Layer(string name) => $"/api/analyses/{Id}/layers/{name}.png";
     }
 
+    private readonly List<Story> _stories = [];
+    private ElementReference _root;
+    private IJSObjectReference? _module, _film;
+
+    protected override async Task OnInitializedAsync()
+    {
+        foreach (var district in Districts.All)
+        {
+            // The home page shows the largest flood that was analysed, not simply the newest result.
+            var largest = (await Repository.ListAsync(district.Code, completedOnly: true)).MaxBy(a => a.Summary!.FloodAreaHa);
+            if (largest is null || await Repository.GetAsync(largest.Id) is not { Summary: { } summary } analysis) continue;
+            string Latest(ScenePeriod period) => $"{analysis.Scenes.Where(s => s.Period == period).Max(s => s.AcquiredUtc):d MMMM yyyy}";
+            _stories.Add(new Story(district, analysis.Id, summary.FloodAreaHa, summary.DistrictAreaHa, Latest(ScenePeriod.Pre), Latest(ScenePeriod.Post),
+                Text.Period(analysis.Parameters.PostStart, analysis.Parameters.PostEnd)));
+        }
+    }
+
+    private bool _started;
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_started || _stories.Count == 0) return;
+        _started = true;
+        try
+        {
+            _module = await Js.InvokeAsync<IJSObjectReference>("import", "/js/motion.js");
+            _film = await _module.InvokeAsync<IJSObjectReference>("playFilm", _root);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or OperationCanceledException) { }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_film is not null) { await _film.InvokeVoidAsync("dispose"); await _film.DisposeAsync(); }
+            if (_module is not null) await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException) { }
+    }
 }

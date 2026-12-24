@@ -1,57 +1,118 @@
-﻿@page "/finfo"
-@using ClassLibraryDAL
-@using ClassLibraryModel
+@page "/finfo"
+@page "/map"
+@page "/remotemap"
+@inject SiteRepository Repository
 
-<PageTitle>Flood Information</PageTitle>
+<PageTitle>Flood information</PageTitle>
+<Reveal Class="info">
+<section class="info-hero">
+    <div class="info-title"><h1>How a flood takes the land</h1><p>Drag the model to look around it. Move the slider to go back and forth in time.</p></div>
+    <FloodModel />
+    <p class="model-note">Illustration of the lower Indus. Not to scale, and not satellite data.</p>
+</section>
+<section class="info-band" aria-labelledby="history">
+    <div data-reveal>
+        <h2 id="history">Every major flood since 1950</h2>
+        <p>Choose a year to see what happened. Before 2023 the official table counts more than 15,000 deaths.</p>
+    </div>
+    <div class="chart" data-reveal><FloodChart /></div>
+</section>
 
-<div class="mt-20">
-    <!-- You can adjust the amount of margin as needed -->
-    @foreach (var item in info_model)
+<section class="info-band stories" aria-labelledby="stories">
+    <h2 id="stories">The floods people remember</h2>
+    @foreach (var flood in FloodFacts.Floods.Where(f => f.Title is not null))
     {
-        <div class="max-w-full mx-auto p-4">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div class="rounded-lg shadow-md p-1 flex flex-col items-center relative">
-                    <img src="@item.imageURL" />
-                </div>
-                <div class="rounded-lg shadow-md p-4">
-                    <h1 class="text-xl font-semibold mb-4">@item.heading</h1>
-                    <p>
-                        @item.info
-                    </p>
-
-                    <div class="mt-4 flex flex-col sm:flex-row gap-2 ">
-                        <a class="inline-flex h-10 items-center justify-center rounded-md bg-indigo-500 px-8 text-sm font-medium text-gray-50 shadow transition-colors hover:bg-gray-800/90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-gray-950 disabled:pointer-events-none disabled:opacity-50 "
-                           href="/remotemap">
-                            Learn More
-                        </a>
-
-                        
-                    </div>
-
-                </div>
-                
-
+        <div class="flood-story" data-reveal>
+            <strong class="story-year">@flood.Year</strong>
+            <div>
+                <h3>@flood.Title</h3>
+                <p class="where">@flood.Where</p>
+                <p>@flood.Detail</p>
             </div>
+            <dl>
+                <div><dt>deaths</dt><dd data-count>@flood.Lives.ToString("N0")</dd></div>
+                @if (flood.AreaKm2 is { } area) { <div><dt>km² flooded</dt><dd data-count>@area.ToString("N0")</dd></div> }
+            </dl>
         </div>
     }
+</section>
+
+<section class="info-band versus" aria-labelledby="versus">
+    <div data-reveal>
+        <h2 id="versus">2010 came down the river. 2022 fell from the sky.</h2>
+        <p>The two largest disasters look alike in photographs, but they had different causes and need different protection.</p>
+    </div>
+    <div class="versus-grid" data-reveal>
+        <div class="versus-row head"><span></span><b>2010</b><b>2022</b></div>
+        @foreach (var (name, first, second, firstText, secondText) in Compared)
+        {
+            <div class="versus-row">
+                <span>@name</span>
+                <div><i style="width:@Share(first, second)%"></i><b>@firstText</b></div>
+                <div><i style="width:@Share(second, first)%"></i><b>@secondText</b></div>
+            </div>
+        }
+    </div>
+</section>
+
+<section class="info-band" aria-labelledby="kinds">
+    <h2 id="kinds">Six kinds of flood</h2>
+    <div class="kinds">
+        @foreach (var kind in Kinds)
+        {
+            <div class="kind" data-reveal>
+                <FloodKindArt Kind="@kind.Code" />
+                <h3>@kind.Name</h3>
+                <p>@kind.Text</p>
+                <dl><dt>Warning</dt><dd>@kind.Warning</dd><dt>Where</dt><dd>@kind.Where</dd></dl>
+            </div>
+        }
+    </div>
+</section>
+
+<div class="page wide">
+    <p>Radar satellites help because they see through clouds and at night. Calm water reflects the signal away and appears dark, so flooded land can be found by comparing images from before and after. <a href="/method">Read how the method works</a> or <a href="/monitor">open the flood map</a>.</p>
+    @foreach (var group in _items.GroupBy(i => i.Section))
+    {
+        <h2>@(group.Key switch { ContentSection.FloodInformation => "Floods", _ => group.Key })</h2>
+        @foreach (var item in group)
+        {
+            <article>
+                @if (!string.IsNullOrEmpty(item.ImageUrl)) { <img src="@item.ImageUrl" alt="" loading="lazy" /> }
+                <div><h3>@item.Heading</h3><p class="prose">@item.Info</p></div>
+            </article>
+        }
+    }
+    <h2>Sources</h2>
+    <ul>@foreach (var item in FloodFacts.HistorySources) { <li><a href="@item.Url" rel="noopener">@item.Name</a></li> }</ul>
 </div>
-
-
+</Reveal>
 
 @code {
-    private HomeFloodInfoModel infoModel { get; set; } = new HomeFloodInfoModel();
-    private string? msg { get; set; }
+    private sealed record KindOfFlood(string Code, string Name, string Text, string Warning, string Where);
 
-    private List<HomeFloodInfoModel> info_model = new List<HomeFloodInfoModel>();
+    private static readonly KindOfFlood[] Kinds =
+    [
+        new("river", "River flood", "Rain and snowmelt upstream raise the river until it overtops or breaks its bunds. The flood wave moves slowly downstream.", "Hours to days, so people can leave", "Indus plains of Punjab and Sindh. 1973, 1976, 1992, 2010"),
+        new("flash", "Flash flood and hill torrent", "Sudden heavy rain rushes down steep valleys and carries rocks and mud with it.", "Minutes to a few hours", "Khyber Pakhtunkhwa, Balochistan, the Kirthar range. Buner 2025"),
+        new("rain", "Rain flood", "Long, heavy rain falls on flat land that cannot drain. No river has to burst its banks.", "Weather forecasts give days", "Lower and northern Sindh. 2011, 2022"),
+        new("city", "City flood", "Rain is faster than the drains. Streets, underpasses and basements fill first.", "Hours or less", "Large cities such as Karachi and Lahore. Karachi 2020"),
+        new("coast", "Coastal flood", "A cyclone pushes the sea onto low land and brings heavy rain at the same time.", "Days, from cyclone tracking", "Coast of Sindh and Balochistan. Cyclone Yemyin 2007"),
+        new("glacier", "Glacial lake outburst", "Meltwater collects behind ice or loose rock. When this natural dam fails, the whole lake empties at once.", "Often none", "Gilgit-Baltistan and Chitral"),
+    ];
 
+    private static readonly (string Name, double First, double Second, string FirstText, string SecondText)[] Compared =
+    [
+        ("People affected", 20.2, 33, "20 million", "33 million"),
+        ("Deaths", 1985, 1739, "1,985", "1,739"),
+        ("Flooded land", 160, 85, "160,000 km²", "85,000 km²"),
+        ("Houses damaged", 1.61, 2.28, "1.6 million", "2.3 million"),
+        ("Rain above normal", 84, 175, "84%", "175%"),
+        ("Peak flow at Sukkur", 1131, 580, "1,131,000 cusecs", "580,000 cusecs"),
+    ];
 
-    protected override void OnInitialized()
-    {
-        GetCities();
-    }
-    private void GetCities()
-    {
-        info_model = HomeFloodInfoDAL.GetInfo();
-    }
+    private static string Share(double value, double other) => (100 * value / Math.Max(value, other)).ToString("F1", CultureInfo.InvariantCulture);
 
+    private IReadOnlyList<ContentItem> _items = [];
+    protected override async Task OnInitializedAsync() => _items = await Repository.ListContentAsync();
 }

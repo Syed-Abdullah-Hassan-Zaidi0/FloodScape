@@ -1,12 +1,16 @@
-﻿<Router AppAssembly="@typeof(App).Assembly">
+<Router AppAssembly="@typeof(App).Assembly">
     <Found Context="routeData">
-        <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" />
+        <AuthorizeRouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)">
+            <NotAuthorized>
+                <div class="page"><h1>Administrators only</h1><p><a href="/login?returnUrl=/admin">Sign in</a> to open this page.</p></div>
+            </NotAuthorized>
+        </AuthorizeRouteView>
         <FocusOnNavigate RouteData="@routeData" Selector="h1" />
     </Found>
     <NotFound>
-        <PageTitle>Not found</PageTitle>
         <LayoutView Layout="@typeof(MainLayout)">
-            <p role="alert">Sorry, there's nothing at this address.</p>
+            <PageTitle>Page not found</PageTitle>
+            <div class="page"><h1>Page not found</h1><p>This address does not exist. <a href="/monitor">Open the flood map</a>.</p></div>
         </LayoutView>
     </NotFound>
 </Router>

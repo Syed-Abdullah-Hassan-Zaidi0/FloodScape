@@ -1,0 +1,85 @@
+@* Every flood year since 1950 as one bar on a true time axis. Selecting a bar shows its story. *@
+<div class="chart-head">
+    <div class="segments fit" role="group" aria-label="Figure shown in the chart">
+        @foreach (var item in Measures)
+        {
+            <button type="button" aria-pressed="@(item == _measure ? "true" : "false")" @onclick="() => _measure = item">@item.Name</button>
+        }
+    </div>
+    <p>@_measure.Caption</p>
+</div>
+<div class="chart-scroll" tabindex="0" role="group" aria-label="Bar chart. Use the buttons for each year to read the figures.">
+    <div class="flood-chart" style="--slots:@(Last - First + 1)">
+        @foreach (var tick in Ticks) { <div class="chart-line" style="bottom:@Css(100 * tick / Top)%"><span>@tick.ToString("N0")</span></div> }
+        @foreach (var flood in FloodFacts.Floods)
+        {
+            var value = _measure.Value(flood);
+            <button type="button" class="chart-slot @(flood == _selected ? "on" : "")" style="grid-column:@(flood.Year - First + 1)" aria-pressed="@(flood == _selected ? "true" : "false")"
+                    aria-label="@flood.Year: @Show(value)" title="@flood.Year: @Show(value)" @onclick="() => _selected = flood" @onmouseenter="() => _selected = flood">
+                <i style="height:@Css(100 * (value ?? 0) / Top)%"></i>
+            </button>
+        }
+    </div>
+    <div class="chart-years" style="--slots:@(Last - First + 1)">
+        @for (var year = First; year <= Last; year += 10) { <span style="grid-column:@(year - First + 1)">@year</span> }
+    </div>
+</div>
+<div class="chart-story" aria-live="polite">
+    <strong>@_selected.Year</strong>
+    <p>@_selected.Story</p>
+    <dl>
+        <div><dt>Deaths</dt><dd>@_selected.Lives.ToString("N0")@(_selected.Partial ? " (part of season)" : "")</dd></div>
+        <div><dt>Flooded land</dt><dd>@(_selected.AreaKm2 is { } area ? $"{area:N0} km²" : "not recorded")</dd></div>
+        <div><dt>Villages</dt><dd>@(_selected.Villages is { } villages ? $"{villages:N0}" : "not recorded")</dd></div>
+        <div><dt>Losses</dt><dd>@(_selected.LossMillionUsd is { } loss ? Money(loss) : "not recorded")</dd></div>
+    </dl>
+</div>
+<details class="chart-table">
+    <summary>Show all figures as a table</summary>
+    <div class="table-scroll">
+        <table>
+            <thead><tr><th>Year</th><th class="num">Deaths</th><th class="num">Flooded km²</th><th class="num">Villages</th><th class="num">Losses, US$ million</th></tr></thead>
+            <tbody>
+                @foreach (var f in FloodFacts.Floods)
+                {
+                    <tr><td>@f.Year</td><td class="num">@f.Lives.ToString("N0")@(f.Partial ? "*" : "")</td><td class="num">@Cell(f.AreaKm2)</td><td class="num">@Cell(f.Villages)</td><td class="num">@Cell(f.LossMillionUsd)</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</details>
+<p class="fine">1950 to 2022: Federal Flood Commission table published by NDMA. The 2022 area is the UN satellite estimate, and its loss combines damage and lost income, so it is not directly comparable. Later years come from NDMA season reports. * Part of the season only. Years without a bar have no value in the source.</p>
+
+@code {
+    private sealed record Measure(string Name, string Caption, Func<FloodYear, double?> Value);
+
+    private static readonly Measure[] Measures =
+    [
+        new("Deaths", "People killed each year", f => f.Lives),
+        new("Flooded land", "Square kilometres under water", f => f.AreaKm2),
+        new("Villages", "Villages affected", f => f.Villages),
+        new("Losses", "US$ million", f => f.LossMillionUsd),
+    ];
+
+    private static readonly int First = FloodFacts.Floods[0].Year, Last = FloodFacts.Floods[^1].Year;
+    private Measure _measure = Measures[0];
+    private FloodYear _selected = FloodFacts.Floods.Single(f => f.Year == 2010);
+
+    /// <summary>A round step that gives three to five grid lines.</summary>
+    private double Step
+    {
+        get
+        {
+            var rough = FloodFacts.Floods.Max(f => _measure.Value(f) ?? 0) / 4;
+            var power = Math.Pow(10, Math.Floor(Math.Log10(rough)));
+            return new[] { 1, 2, 2.5, 5, 10 }.Select(m => m * power).First(s => s >= rough);
+        }
+    }
+    private double Top => Math.Ceiling(FloodFacts.Floods.Max(f => _measure.Value(f) ?? 0) / Step) * Step;
+    private IEnumerable<double> Ticks { get { for (var t = 0d; t <= Top + .1; t += Step) yield return t; } }
+
+    private static string Css(double value) => value.ToString("F2", CultureInfo.InvariantCulture);
+    private static string Show(double? value) => value is { } v ? v.ToString("N0") : "not recorded";
+    private static string Cell(int? value) => value is { } v ? v.ToString("N0") : "–";
+    private static string Money(int million) => million >= 1000 ? $"US$ {million / 1000d:0.#} billion" : $"US$ {million} million";
+}

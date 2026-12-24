@@ -1,0 +1,39 @@
+@* People and vehicles drawn to one scale (118 px per metre) in moving water of the chosen depth. *@
+<div class="depth">
+    <svg viewBox="0 0 900 290" role="img" aria-label="@Current.Text">
+        <g class="@(_level >= 0 ? "swept" : "")">
+            <g fill="#f2a71b"><circle cx="120" cy="52" r="19" /><path d="M96 78q24-10 48 0l7 72h-13l-3 100h-14l-3-86-3 86h-14l-3-100H89z" /></g>
+        </g>
+        <g class="@(_level >= 1 ? "afloat" : "")">
+            <path d="M262 212q0-40 34-46l44-10 40-42q8-8 22-8h78q14 0 22 9l36 43 32 8q18 5 18 26v20z" fill="#b5273f" /><path d="M362 154l30-32q5-5 13-5h30v37zM447 117h32q9 0 14 6l27 31h-73z" fill="#cfe3fa" />
+            <circle cx="326" cy="214" r="35" fill="#101b3b" /><circle cx="326" cy="214" r="15" fill="#d3dcea" /><circle cx="520" cy="214" r="35" fill="#101b3b" /><circle cx="520" cy="214" r="15" fill="#d3dcea" />
+        </g>
+        <g class="late @(_level >= 2 ? "afloat" : "")">
+            <path d="M620 206v-52q0-10 12-13l34-8 32-60q5-9 16-9h132q12 0 14 11l14 64v67z" fill="#0b7f83" /><path d="M690 130l24-48h38v48zM764 82h38v48h-38zM814 82h26l9 48h-35z" fill="#cfe3fa" />
+            <circle cx="684" cy="206" r="43" fill="#101b3b" /><circle cx="684" cy="206" r="18" fill="#d3dcea" /><circle cx="822" cy="206" r="43" fill="#101b3b" /><circle cx="822" cy="206" r="18" fill="#d3dcea" />
+        </g>
+        <g class="depth-water" style="transform:translateY(@(250 - Current.Pixels)px)">
+            <path d="M-120 4q30-9 60 0t60 0 60 0 60 0 60 0 60 0 60 0 60 0 60 0 60 0 60 0 60 0 60 0 60 0 60 0 60 0 60 0V130H-120Z" fill="#2a78d6" opacity=".78" />
+        </g>
+        <path d="M0 250H900V290H0Z" fill="#53607d" />
+    </svg>
+    <div class="depth-choice" role="group" aria-label="Water depth">
+        @for (var i = 0; i < Levels.Length; i++)
+        {
+            var index = i;
+            <button type="button" aria-pressed="@(index == _level ? "true" : "false")" @onclick="() => _level = index"><strong>@Levels[index].Centimetres</strong> cm</button>
+        }
+    </div>
+    <p aria-live="polite">@Current.Text</p>
+</div>
+
+@code {
+    private static readonly (int Centimetres, int Pixels, string Text)[] Levels =
+    [
+        (15, 18, "15 cm of fast water can knock an adult off their feet."),
+        (30, 35, "30 cm of moving water can carry away most cars."),
+        (60, 71, "60 cm of moving water can carry away SUVs and trucks."),
+    ];
+    private int _level;
+    private (int Centimetres, int Pixels, string Text) Current => Levels[_level];
+}

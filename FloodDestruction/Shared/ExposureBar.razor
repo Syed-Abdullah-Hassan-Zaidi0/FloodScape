@@ -1,0 +1,21 @@
+@* A meter: the share of the district total that lies inside the flood extent. *@
+<div class="meter @Item.Category.ToLowerInvariant()" title="@Tooltip">
+    <div class="meter-text"><span>@Label</span><strong data-count>@Text.Value(Item)</strong></div>
+    <div class="meter-track"><div class="meter-fill" style="width:@Share.ToString("F2", CultureInfo.InvariantCulture)%;background:@Colour"></div></div>
+    <small>@Text.Percent(Item.ExposedValue, Item.TotalValue) of @Text.Total(Item) in the district. @Item.Dataset, @Item.DatasetDate.</small>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public ExposureRecord Item { get; set; } = null!;
+
+    private double Share => Item.TotalValue > 0 ? Math.Clamp(100 * Item.ExposedValue / Item.TotalValue, 0, 100) : 0;
+    private string Tooltip => $"{Text.Value(Item)} of {Text.Total(Item)}";
+    private string Label => Item.Category switch
+    {
+        ExposureCategory.Population => "People", ExposureCategory.Cropland => "Cropland", _ => "Built-up land",
+    };
+    private string Colour => Item.Category switch
+    {
+        ExposureCategory.Population => "var(--people)", ExposureCategory.Cropland => "var(--crop)", _ => "var(--built)",
+    };
+}

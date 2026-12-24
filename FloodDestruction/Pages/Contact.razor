@@ -1,0 +1,98 @@
+@page "/about-us"
+@using System.ComponentModel.DataAnnotations
+@inject SiteRepository Repository
+@inject ILogger<Contact> Logger
+
+<PageTitle>Contact</PageTitle>
+<Reveal Class="info contact">
+<section class="contact-split">
+    <div class="contact-side">
+        <h1>Write to us</h1>
+        <p>Ask about a result, report a mistake, or tell us what you see on the ground.</p>
+        <address>Final year project<br />BS Information Technology<br />Air University Islamabad<br />Supervisor: Mr. Tariq Naeem</address>
+        <p class="contact-warning">This form is not for emergencies. If you are in danger, call <a href="tel:1122">1122</a>.</p>
+        <svg viewBox="0 0 600 120" preserveAspectRatio="none" aria-hidden="true"><path class="k-wave" d="M-150 50q37-34 75 0t75 0 75 0 75 0 75 0 75 0 75 0 75 0 75 0 75 0V130H-150Z" fill="#2a78d6" /><path class="k-wave late" d="M-150 78q37-30 75 0t75 0 75 0 75 0 75 0 75 0 75 0 75 0 75 0 75 0V130H-150Z" fill="#5fd6cd" opacity=".55" /></svg>
+    </div>
+    <div class="contact-main">
+        @if (_sent)
+        {
+            <div class="contact-done" role="status">
+                <svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="38" fill="#0b7f83" /><path d="M23 41l12 13 23-27" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" pathLength="1" /></svg>
+                <h2>Your message was received</h2>
+                <p>Thank you. The team can now read it.</p>
+                <button type="button" class="button" @onclick="Again">Write another message</button>
+            </div>
+        }
+        else
+        {
+            <EditForm EditContext="_edit" OnValidSubmit="SendAsync" class="contact-form">
+                <DataAnnotationsValidator />
+                <div class="pair">
+                    <div><label for="name">Your name</label><InputText id="name" @bind-Value="_form.Name" autocomplete="name" /><ValidationMessage For="() => _form.Name" /></div>
+                    <div><label for="email">Email address</label><InputText id="email" @bind-Value="_form.Email" type="email" autocomplete="email" /><ValidationMessage For="() => _form.Email" /></div>
+                </div>
+                <div>
+                    <label for="message">Message</label>
+                    <textarea id="message" rows="7" maxlength="2000" @bind="_form.Message" @bind:event="oninput" @bind:after="() => _edit.NotifyFieldChanged(_edit.Field(nameof(ContactForm.Message)))"></textarea>
+                    <div class="under"><ValidationMessage For="() => _form.Message" /><small>@_form.Message.Length of 2,000 characters</small></div>
+                </div>
+                @if (_failed) { <p class="notice error">The message could not be saved. Please try again.</p> }
+                <button class="button primary" disabled="@_sending">@(_sending ? "Sending…" : "Send message")</button>
+            </EditForm>
+        }
+    </div>
+</section>
+<section class="info-band" aria-labelledby="team">
+    <h2 id="team">The team</h2>
+    <ul class="crew">
+        @foreach (var (name, id, picture, profile) in Team)
+        {
+            <li data-reveal><img src="/Pictures/@picture" alt="" width="96" height="96" /><div><strong>@name</strong><span>@id</span><p><a href="@($"mailto:{id}@students.au.edu.pk")">Email</a> <a href="@profile" rel="noopener">LinkedIn</a></p></div></li>
+        }
+    </ul>
+</section>
+</Reveal>
+
+@code {
+    private static readonly (string Name, string Id, string Picture, string Profile)[] Team =
+    [
+        ("Syed Abdullah Hassan Zaidi", "200609", "Abdullah.jpg", "https://www.linkedin.com/in/syed-abdullah-hassan-zaidi/"),
+        ("Sabahat Shah", "200611", "Sabahat.jpg", "https://www.linkedin.com/in/sabahat-shah-20548026b"),
+        ("Ahmed Hassan", "200620", "Ahmed.jpg", "https://www.linkedin.com/in/ahmed-hassan-987618238"),
+    ];
+
+    private ContactForm _form = new();
+    private EditContext _edit = null!;
+    private bool _sent, _failed, _sending;
+
+    protected override void OnInitialized() => Again();
+
+    private void Again()
+    {
+        (_form, _sent) = (new(), false);
+        _edit = new EditContext(_form);
+    }
+
+    private async Task SendAsync()
+    {
+        (_sending, _failed) = (true, false);
+        try
+        {
+            await Repository.AddMessageAsync(_form.Name, _form.Email, _form.Message);
+            _sent = true;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "A contact message could not be saved");
+            _failed = true;
+        }
+        _sending = false;
+    }
+
+    private sealed class ContactForm
+    {
+        [Required(ErrorMessage = "Enter your name."), StringLength(100)] public string Name { get; set; } = "";
+        [Required(ErrorMessage = "Enter your email address."), EmailAddress(ErrorMessage = "Enter a valid email address."), StringLength(200)] public string Email { get; set; } = "";
+        [Required(ErrorMessage = "Enter a message."), StringLength(2000)] public string Message { get; set; } = "";
+    }
+}
